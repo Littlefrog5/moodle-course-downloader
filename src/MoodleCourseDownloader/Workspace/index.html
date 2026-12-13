@@ -216,6 +216,9 @@
                         <button type="button" class="primary" id="deepRetry" hidden data-i18n="deep.retry">沿用选择重新复核</button>
                         <button type="button" class="primary" id="deepCopyPrompt" data-i18n="deep.copy">复制提示词</button>
                         <button type="button" id="deepOpenDirectory" data-i18n="deep.folder">打开任务目录</button>
+                        <button type="button" id="deepOpenCourse" data-i18n="deep.openCourse">打开该课清单</button>
+                        <button type="button" id="deepClose" hidden data-i18n="deep.close">结束审核</button>
+                        <button type="button" id="deepArchive" hidden data-i18n="deep.archive" aria-describedby="deepArchiveHelp">归档任务</button>
                         <button type="button" id="deepImport" data-i18n="deep.import">导入结果 JSON</button>
                         <button type="button" id="deepCancel" aria-describedby="deepCancelCaution" data-i18n="deep.cancel">取消接收</button>
                         <small id="deepCancelCaution" data-i18n="deep.cancelCaution" hidden>不会停止 Agent</small>
@@ -225,15 +228,22 @@
                         <textarea id="deepPrompt" rows="8" readonly spellcheck="false" aria-labelledby="deepPromptLabel"></textarea>
                     </details>
                     <p class="notice" id="deepUncertain" role="status" data-i18n="deep.notice.uncertain" hidden>回执未确认。请在该课清单核对分类，不会自动重放。</p>
+                    <p class="notice deep-review-partial" id="deepReviewPartial" role="status" hidden></p>
                     <p class="muted" id="deepReviewCounts" role="status" hidden></p>
-                    <ul class="deep-rows" id="deepReviewRows" aria-label="任务条目" data-i18n-aria-label="deep.rows"></ul>
                     <p class="muted" id="deepApplyHelp" hidden></p>
-                    <div class="actions">
+                    <div class="deep-review-toolbar" id="deepReviewToolbar" aria-label="审核操作" data-i18n-aria-label="deep.reviewControls" hidden>
+                        <div class="deep-review-selection">
+                            <label class="deep-row-title"><input type="checkbox" id="deepReviewSelectAll"><span data-i18n="deep.reviewSelectAll">全选可采纳项</span></label>
+                            <button type="button" class="link-button" id="deepClearReviewSelection" data-i18n="deep.reviewClear" disabled>清空选择</button>
+                            <span class="muted" id="deepReviewSelectionCount" role="status" aria-live="polite"></span>
+                        </div>
+                        <div class="deep-review-evidence-actions">
+                            <button type="button" class="link-button" id="deepExpandEvidence" data-i18n="deep.expandEvidence" disabled>展开全部证据</button>
+                            <button type="button" class="link-button" id="deepCollapseEvidence" data-i18n="deep.collapseEvidence" disabled>折叠全部证据</button>
+                        </div>
                         <button type="button" class="primary" id="deepApply" disabled hidden data-i18n="deep.apply">应用所选分类</button>
-                        <button type="button" id="deepClose" hidden data-i18n="deep.close">结束审核</button>
-                        <button type="button" id="deepArchive" hidden data-i18n="deep.archive" aria-describedby="deepArchiveHelp">归档任务</button>
-                        <button type="button" id="deepOpenCourse" data-i18n="deep.openCourse">打开该课清单</button>
                     </div>
+                    <ul class="deep-rows" id="deepReviewRows" aria-label="任务条目" data-i18n-aria-label="deep.rows"></ul>
                 </div>
             </section>
             <section class="surface deep-card" aria-labelledby="deepCandidatesHeading">

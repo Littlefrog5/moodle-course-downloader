@@ -19,7 +19,8 @@ public static class DeepOrganizePrompt
         string handedOff = JsonSerializer.Serialize(manifest, VisibleData);
         // The Windows JSON formatter can emit CRLF; a WebView textarea normalizes that to LF.
         // Canonicalize at the shared renderer so the visible value and clipboard use the same bytes.
-        return string.Join("\n\n", T("intro", registeredDirectory), T(manifest.ReviewMode == "content" ? "content" : "limits"), T("decisions"), T("files"),
+        return string.Join("\n\n", T("intro", registeredDirectory), manifest.ReviewMode == "content" ? T("content") + "\n" + T("guide") : T("limits"),
+            T("rubric"), T("decisions"), T("workflow"), T("files"),
             T("examples", runningSample, resultSample, submittedSample), T("data"), handedOff).Replace("\r\n", "\n", StringComparison.Ordinal);
     }
 }

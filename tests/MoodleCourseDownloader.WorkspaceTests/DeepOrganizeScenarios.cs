@@ -182,6 +182,20 @@ internal sealed partial class WorkspaceScenarios
             Check(await ui.Eval<bool>("$('deepReviewRows').textContent.includes('<b data-deep-fixture>not markup</b>') && !document.querySelector('[data-deep-fixture]')"),
                 "Evidence remains literal text.");
             string applyLong = DeepApplySelector(job, MoodleFixture.LongFileName);
+            await ui.Click("#deepReviewSelectAll");
+            Check(await ui.Eval<bool>("$('deepReviewSelectAll').checked && document.querySelectorAll('#deepReviewRows input:checked').length===2 && !$('deepApply').disabled"),
+                "Select all excludes unresolved items and never auto-applies.");
+            await ui.Click(applyLong);
+            Check(await ui.Eval<bool>("$('deepReviewSelectAll').indeterminate && document.querySelectorAll('#deepReviewRows input:checked').length===1"),
+                "Partial selection uses the mixed state.");
+            await ui.Click("#deepClearReviewSelection");
+            Check(await ui.Eval<bool>("!$('deepReviewSelectAll').checked && !$('deepReviewSelectAll').indeterminate && $('deepApply').disabled"),
+                "Clear resets both the selection and the mixed state.");
+            await ui.Click("#deepExpandEvidence");
+            Check(await ui.Eval<bool>("document.querySelectorAll('#deepReviewRows details[open]').length>0 && !document.querySelector('#deepReviewRows details:not([open])')"), "Expand all evidence.");
+            await ui.Click("#deepCollapseEvidence");
+            Check(await ui.Eval<bool>("!document.querySelector('#deepReviewRows details[open]')"), "Collapse all evidence.");
+            Console.WriteLine("PASS review select all, mixed state, clear and evidence disclosure");
             await ui.Click(applyLong);
             await ui.Eval<bool>($"window.deepFocused = document.querySelector({Js(applyLong)}); deepFocused.focus(); true;");
             WriteDeepAtomic(outcome, DeepBytes(final with { Items = badCategories }));
@@ -212,6 +226,7 @@ internal sealed partial class WorkspaceScenarios
             await ui.Click(DeepApplySelector(job, DeepLecture));
             await ui.Click("#deepApply");
             await ui.WaitJs("currentDeepDetail()?.reviewCounts.conflicts===1 && getTextCopy($('deepNotice')).key==='deep.notice.conflicts'", "manual override wins the conflict");
+            Check(await ui.Eval<bool>("$('deepReviewSelectAll').disabled && !$('deepReviewPartial').hidden"), "No eligible rows after conflict and partial adoption.");
             Check(library.Load(first)!.Overrides["101:12"] == "Lab" && await ui.Eval<bool>("!document.querySelector('#deepReviewRows input:checked')"),
                 "A conflicting recommendation is not saved and is unchecked for review.");
             await ui.Click("#deepClose");

@@ -3,7 +3,7 @@
 // The host owns task state; drafts here are UI selections, never Agent-supplied actions.
 const deep = {
     generation: -1, list: null, detail: null, courseId: null, taskId: null, mark: null, cachedAttempt: null,
-    candidateDrafts: new Map(), applyDrafts: new Map(), manualNotes: new Map(), renderKeys: new Map()
+    candidateDrafts: new Map(), applyDrafts: new Map(), applySubmission: null, manualNotes: new Map(), renderKeys: new Map()
 };
 
 function rememberDeepCourse(view) {
@@ -26,7 +26,7 @@ function resetDeepState(generation) {
     resetDeepHistory();
     deep.retry = null;
     deepLabeledText('deepPreparation', '');
-    Object.assign(deep, { generation, list: null, detail: null, courseId: null, taskId: null, mark: null, cachedAttempt: null });
+    Object.assign(deep, { generation, list: null, detail: null, courseId: null, taskId: null, mark: null, cachedAttempt: null, applySubmission: null });
     for (const map of [deep.candidateDrafts, deep.applyDrafts, deep.manualNotes, deep.renderKeys]) map.clear();
     if ($('deepMarkDialog').open) $('deepMarkDialog').close();
     $('deepDot').hidden = true;
@@ -332,9 +332,62 @@ function paintDeepPrompt() {
     if (field.value !== value) field.value = value;
 }
 
-function deepApplyDraft(taskId) {
-    if (!deep.applyDrafts.has(taskId)) deep.applyDrafts.set(taskId, new Set());
-    return deep.applyDrafts.get(taskId);
+function deepReviewContext(detail = currentDeepDetail()) {
+    if (!detail || !deep.list) return null;
+    return { generation: deep.generation, taskId: detail.taskId, reviewId: deep.list.reviewId, revision: deep.list.revision };
+}
+
+function deepReviewContextMatches(context) {
+    const detail = currentDeepDetail();
+    return Boolean(context && state.view === 'deep' && deep.generation === context.generation && deep.taskId === context.taskId &&
+        detail?.taskId === context.taskId && deep.list?.reviewId === context.reviewId && deep.list?.revision === context.revision &&
+        deepListMatchesReview());
+}
+
+function deepApplyContextMatches(context) {
+    const detail = currentDeepDetail();
+    return Boolean(deepReviewContextMatches(context) && detail.phase === 'Review' && deep.list?.canCreate && !deep.list.preparing &&
+        !deep.list.registryUnavailable && !state.organizerRequest && deep.list.courses.some(course => course.id === detail.courseId));
+}
+
+function deepReviewEligibleIds(detail) {
+    return new Set(detail?.phase === 'Review' ? (detail.rows || [])
+        .filter(item => item.decision === 'recommend' && !item.applied && !item.conflict && !item.uncertain)
+        .map(item => item.itemId) : []);
+}
+
+function deepApplyDraft(context) {
+    const key = JSON.stringify([context.generation, context.taskId, context.reviewId, context.revision]);
+    if (!deep.applyDrafts.has(key)) deep.applyDrafts.set(key, new Set());
+    return deep.applyDrafts.get(key);
+}
+
+function changeDeepReviewItem(context, itemId, checked) {
+    const draft = context ? deepApplyDraft(context) : null;
+    if (!deepApplyContextMatches(context) || !deepReviewEligibleIds(currentDeepDetail()).has(itemId)) {
+        draft?.delete(itemId);
+        syncDeepApplyControls();
+        return;
+    }
+    if (checked) draft.add(itemId);
+    else draft.delete(itemId);
+    syncDeepApplyControls();
+}
+
+function changeDeepReviewSelection(selectAll) {
+    const context = deepReviewContext();
+    if (!deepApplyContextMatches(context)) { syncDeepApplyControls(); return; }
+    const draft = deepApplyDraft(context);
+    if (selectAll) for (const id of deepReviewEligibleIds(currentDeepDetail())) draft.add(id);
+    else draft.clear();
+    syncDeepApplyControls();
+}
+
+function toggleDeepReviewEvidence(expanded) {
+    const context = deepReviewContext();
+    if (!deepReviewContextMatches(context)) return;
+    for (const evidence of $('deepReviewRows').querySelectorAll('.deep-evidence')) evidence.open = expanded;
+    syncDeepApplyControls();
 }
 
 function renderDeepSteps(phase) {
@@ -361,12 +414,20 @@ function renderDeepDetail() {
     renderDeepSteps(detail?.phase);
     $('deepTaskDetail').hidden = !detail;
     paintDeepPrompt();
-    if (!detail) return;
+    if (!detail) {
+        $('deepReviewToolbar').hidden = true;
+        syncDeepApplyControls();
+        return;
+    }
+    if (deep.applySubmission && deep.applySubmission.taskId === detail.taskId &&
+        deep.applySubmission.generation === deep.generation && deep.applySubmission.detail !== detail)
+        deep.applySubmission = null;
+    const context = deepReviewContext(detail);
     const writable = !deep.list?.registryUnavailable;
     const waiting = detail.phase === 'Pending' || detail.phase === 'Running';
     const review = detail.phase === 'Review';
     const sameCourse = deep.list?.courses.some(course => course.id === detail.courseId);
-    const canApply = Boolean(writable && review && sameCourse && deep.list?.canCreate);
+    const canApply = canApplyDeep(context);
     setText($('deepPhase'), deepPhase(detail.phase));
     const failed = detail.phase === 'Failed';
     $('deepRetry').hidden = !failed;
@@ -385,10 +446,11 @@ function renderDeepDetail() {
     const { applied, unresolved, conflicts, notAdopted } = detail.reviewCounts;
     deepLabeledText('deepReviewCounts', !waiting && applied + unresolved + conflicts + notAdopted > 0
         ? L('deep.counts', applied, unresolved, conflicts, notAdopted) : '');
+    deepLabeledText('deepReviewPartial', applied > 0 && conflicts + notAdopted > 0
+        ? L('deep.partial', applied, conflicts + notAdopted) : '');
     for (const id of ['deepImport', 'deepCancel']) $(id).hidden = !waiting;
     $('deepCancelCaution').hidden = !waiting || !writable;
     for (const id of ['deepImport', 'deepCancel', 'deepCopyPrompt', 'deepOpenDirectory', 'deepClose']) $(id).disabled = !writable;
-    $('deepApply').hidden = !review;
     $('deepClose').hidden = !review && !uncertain;
     $('deepArchive').hidden = !deep.list?.persistent || !['Applied', 'Closed', 'Cancelled'].includes(detail.phase);
     $('deepArchive').disabled = !writable;
@@ -396,20 +458,19 @@ function renderDeepDetail() {
     deepLabeledText('deepApplyHelp', writable && review && !canApply ? L(sameCourse ? 'deep.notice.reviewBusy' : 'deep.notice.openReview') : '');
     $('deepOpenCourse').disabled = !sameCourse && (!canOpenOrganizerCourse(detail.courseId) || organizerSwitchBusy());
 
-    const draft = deepApplyDraft(detail.taskId);
-    if (deepRenderChanged('review', [detail.taskId, review, detail.categories, detail.rows])) {
+    const draft = deepApplyDraft(context);
+    const eligible = deepReviewEligibleIds(detail);
+    for (const id of [...draft]) if (!eligible.has(id)) draft.delete(id);
+    if (deepRenderChanged('review', [context.generation, context.taskId, context.reviewId, context.revision,
+        review, detail.categories, detail.rows])) {
         const rows = document.createDocumentFragment();
         for (const item of detail.rows) {
             const row = element('li', 'deep-row');
             row.dataset.deepItem = item.itemId;
             row.toggleAttribute('data-conflict', item.conflict);
-            if (item.applied || item.conflict || item.uncertain) draft.delete(item.itemId);
-            if (review && item.decision === 'recommend' && !item.applied) {
-                const [label, check] = deepRowCheckbox(item.itemId, item.fileName, checked => {
-                    if (checked) draft.add(item.itemId);
-                    else draft.delete(item.itemId);
-                    syncDeepApplyControls(canApplyDeep());
-                });
+            if (eligible.has(item.itemId)) {
+                const [label, check] = deepRowCheckbox(item.itemId, item.fileName, checked => changeDeepReviewItem(context, item.itemId, checked));
+                check.dataset.deepItem = item.itemId;
                 check.checked = draft.has(item.itemId);
                 check.disabled = !canApply;
                 row.append(label);
@@ -425,31 +486,93 @@ function renderDeepDetail() {
             if (item.uncertain) meta.append(element('strong', '', L('deep.row.uncertain')));
             row.append(meta, element('small', 'deep-agent-text', item.attachment ? L('deep.attachment.attached', item.attachment)
                 : L(item.attachmentIssue || 'deep.attachment.metadata')));
-            if (item.reason) row.append(element('p', 'deep-agent-text', L('deep.resultReason', item.reason)));
-            if (item.evidence) row.append(element('p', 'deep-agent-text', L('deep.resultEvidence', item.evidence)));
+            const evidenceCheckKey = detail.reviewMode === 'content' &&
+                ['matched', 'mismatch', 'unverified'].includes(item.evidenceCheck) ? `deep.evidenceCheck.${item.evidenceCheck}` : '';
+            if (item.reason || item.evidence || (evidenceCheckKey && item.evidenceCheck !== 'mismatch')) {
+                const evidence = element('details', 'deep-evidence');
+                evidence.append(element('summary', '', L('deep.evidenceDetails')));
+                if (item.reason) evidence.append(element('p', 'deep-agent-text', L('deep.resultReason', item.reason)));
+                if (item.evidence) evidence.append(element('p', 'deep-agent-text', L('deep.resultEvidence', item.evidence)));
+                if (evidenceCheckKey && item.evidenceCheck !== 'mismatch') {
+                    const checkNotice = element('small', 'deep-evidence-check', L(evidenceCheckKey));
+                    checkNotice.dataset.level = item.evidenceCheck;
+                    evidence.append(checkNotice);
+                }
+                row.append(evidence);
+            }
+            if (evidenceCheckKey && item.evidenceCheck === 'mismatch') {
+                const checkNotice = element('p', 'notice deep-evidence-check', L(evidenceCheckKey));
+                checkNotice.dataset.level = item.evidenceCheck;
+                row.append(checkNotice);
+            }
             rows.append(row);
         }
         replaceDeepRows('deepReviewRows', rows, 'deepTaskSelect');
     }
-    syncDeepApplyControls(canApply);
+    const selectionActions = $('deepReviewToolbar').querySelector('.deep-review-selection');
+    const evidenceActions = $('deepReviewToolbar').querySelector('.deep-review-evidence-actions');
+    selectionActions.hidden = !review || eligible.size === 0;
+    evidenceActions.hidden = !$('deepReviewRows').querySelector('.deep-evidence');
+    $('deepReviewToolbar').hidden = detail.rows.length === 0 || (selectionActions.hidden && evidenceActions.hidden);
+    syncDeepApplyControls();
 }
 
-function canApplyDeep() {
+function canApplyDeep(context = deepReviewContext()) {
+    return Boolean(!deep.applySubmission && deepApplyContextMatches(context));
+}
+
+function syncDeepApplyControls() {
     const detail = currentDeepDetail();
-    return Boolean(!state.organizerRequest && deepListMatchesReview() && detail?.phase === 'Review' && deep.list?.canCreate && !deep.list.registryUnavailable &&
-        deep.list.courses.some(course => course.id === detail.courseId));
+    const context = deepReviewContext(detail);
+    const eligible = deepReviewEligibleIds(detail);
+    const draft = context ? deepApplyDraft(context) : new Set();
+    for (const id of [...draft]) if (!eligible.has(id)) draft.delete(id);
+    const selected = [...eligible].filter(id => draft.has(id)).length;
+    const canApply = canApplyDeep(context);
+    for (const check of $('deepReviewRows').querySelectorAll('input[type=checkbox][data-deep-item]')) {
+        check.disabled = !canApply || !eligible.has(check.dataset.deepItem);
+        check.checked = eligible.has(check.dataset.deepItem) && draft.has(check.dataset.deepItem);
+    }
+    const selectAll = $('deepReviewSelectAll');
+    selectAll.checked = eligible.size > 0 && selected === eligible.size;
+    selectAll.indeterminate = selected > 0 && selected < eligible.size;
+    selectAll.disabled = !canApply || eligible.size === 0;
+    $('deepClearReviewSelection').disabled = !canApply || selected === 0;
+    const evidence = [...$('deepReviewRows').querySelectorAll('.deep-evidence')];
+    $('deepExpandEvidence').disabled = !evidence.some(item => !item.open);
+    $('deepCollapseEvidence').disabled = !evidence.some(item => item.open);
+    for (const control of $('deepReviewRows').querySelectorAll('.verify-source')) control.disabled = Boolean(deep.applySubmission);
+    const apply = $('deepApply');
+    apply.hidden = detail?.phase !== 'Review';
+    apply.disabled = !canApply || selected === 0;
+    setText(apply, deep.applySubmission ? L('deep.applying') : selected ? L('deep.applyCount', selected) : L('deep.apply'));
+    setText($('deepReviewSelectionCount'), detail ? L('deep.reviewSelected', selected, eligible.size) : '');
+    $('deepTaskSelect').disabled = Boolean(deep.list?.preparing || deep.applySubmission);
 }
 
-function syncDeepApplyControls(canApply) {
-    const checks = [...$('deepReviewRows').querySelectorAll('input[type=checkbox]')];
-    for (const check of checks) check.disabled = !canApply;
-    $('deepApply').disabled = !canApply || !checks.some(check => check.checked);
+function submitDeepApply() {
+    const context = deepReviewContext();
+    if (!canApplyDeep(context)) return;
+    const detail = currentDeepDetail();
+    const eligible = deepReviewEligibleIds(detail);
+    const itemIds = [...deepApplyDraft(context)].filter(id => eligible.has(id));
+    if (!itemIds.length) { syncDeepApplyControls(); return; }
+    deep.applySubmission = { ...context, detail };
+    syncDeepApplyControls();
+    const error = sendDeepAction('deepApply', {
+        taskId: context.taskId, identityGeneration: context.generation, itemIds
+    });
+    if (error) {
+        deep.applySubmission = null;
+        setDeepNotice(error);
+        syncDeepApplyControls();
+    }
 }
 
 function sendDeepAction(action, extra = {}) {
     if (state.view !== 'deep' || !currentDeepDetail() || deep.list?.registryUnavailable) return;
     setDeepNotice('');
-    send(action, { taskId: deep.taskId, identityGeneration: deep.generation, ...extra });
+    return send(action, { taskId: deep.taskId, identityGeneration: deep.generation, ...extra });
 }
 
 function openDeepMark(file) {
@@ -521,6 +644,7 @@ $('deepRetry').onclick = () => {
 $('deepSelectAll').onclick = () => changeDeepCandidateSelection(true);
 $('deepClearSelection').onclick = () => changeDeepCandidateSelection(false);
 $('deepTaskSelect').onchange = event => {
+    if (deep.applySubmission) { event.target.value = deep.taskId ?? ''; syncDeepApplyControls(); return; }
     const id = event.target.value;
     if (!deep.list?.jobs.some(job => job.taskId === id)) return;
     deep.taskId = id;
@@ -596,9 +720,11 @@ $('deepRestore').onclick = () => {
     if (state.view === 'deep' && row && deep.list?.persistent && $('deepHistory').open)
         send('deepRestore', { identityGeneration: deep.generation, taskId: row.taskId, journalVersion: row.journalVersion });
 };
-$('deepApply').onclick = () => {
-    if (canApplyDeep()) sendDeepAction('deepApply', { itemIds: [...deepApplyDraft(deep.taskId)] });
-};
+$('deepReviewSelectAll').onchange = event => changeDeepReviewSelection(event.target.checked);
+$('deepClearReviewSelection').onclick = () => changeDeepReviewSelection(false);
+$('deepExpandEvidence').onclick = () => toggleDeepReviewEvidence(true);
+$('deepCollapseEvidence').onclick = () => toggleDeepReviewEvidence(false);
+$('deepApply').onclick = submitDeepApply;
 $('reviewDeepMarkAction').onclick = () => {
     const menu = reviewMenu;
     const file = menu?.reviewId === state.review?.id ? state.review?.files.get(menu?.fileId) : null;

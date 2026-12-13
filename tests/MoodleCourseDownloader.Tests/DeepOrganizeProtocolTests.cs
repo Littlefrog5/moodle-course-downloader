@@ -17,6 +17,7 @@ internal static partial class Program
         ("deep candidates distinguish unknown, conflict, explicit Others, manual and placeholder", DeepCandidates),
         ("deep attachments require same item, strong version, safe type, byte hash and size", DeepAttachments),
         ("deep prompt changes language without translating filenames, IDs or protocol", DeepPromptLanguage),
+        ("reading guide verifies stamped paragraphs, not untrusted guide text", DeepReadingGuide),
         ("full content requires all attachment bytes and non-empty evidence for recommendations", DeepContentContract),
         ("deep classification applies atomically after persistence and never modifies saved records", DeepApplyAtomic),
         ("deep classification detects manual edit-and-undo, stale or duplicate suggestions", DeepApplyConflicts),

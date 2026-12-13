@@ -182,6 +182,7 @@ internal sealed partial class WorkspaceForm
                 attachmentIssue = job.AttachmentIssues.GetValueOrDefault(item.ItemId),
                 currentCategoryId = current, decision = decision?.Decision, categoryId = decision?.CategoryId,
                 reason = decision?.Reason, evidence = decision?.Evidence,
+                evidenceCheck = job.EvidenceChecks?.GetValueOrDefault(item.ItemId),
                 applied = applied.Contains(item.ItemId), conflict = conflictIds?.Contains(item.ItemId) == true,
                 uncertain = uncertain?.Contains(item.ItemId) == true
             };
@@ -412,6 +413,9 @@ internal sealed partial class WorkspaceForm
         if (read.Value is not { } result) { DeepNotice(DeepOrganizeProgress.ReadIssue(read)); return; }
         var next = DeepOrganizeProgress.AcceptImportedResult(job, result, _deepClock.GetUtcNow());
         if (ReferenceEquals(job, next)) { DeepNotice("deep.protocol.sequence"); return; }
+        string directory = _deepRegistry.JobDirectory(job.Manifest.TaskId);
+        next = await Task.Run(() => DeepOrganizeReading.Audit(next, directory), token);
+        if (!CurrentDeep(job.Scope, token) || !_deepVisible || _deepTask != job.Manifest.TaskId || ReadAccounts()) return;
         await SaveDeepPhaseAsync(job, next, "deep.notice.imported", token);
     }
 }

@@ -33,6 +33,7 @@ public sealed record DeepOrganizeJob(DeepOrganizeScope Scope, long CourseId, Dee
     public DateTimeOffset? LastProgressAt { get; init; }
     public string? StatusMessage { get; init; }
     public DeepOrganizeResult? Result { get; init; }
+    public Dictionary<string, string>? EvidenceChecks { get; init; }
     public string[] AppliedItemIds { get; init; } = [];
     public DeepOrganizeApplyIntent? ApplyIntent { get; init; }
     public Dictionary<string, string> AttachmentIssues { get; init; } = new(StringComparer.Ordinal);
@@ -91,7 +92,17 @@ public sealed partial class DeepOrganizeRegistry(string root)
     public DeepOrganizeCreateStatus TryCreateWithStatus(DeepOrganizeJob job) => CreateOrCheck(job, commit: true, allowStagedDirectory: false);
 
     // The caller has staged only newly created attachments under this task's fresh directory.
-    public DeepOrganizeCreateStatus TryCreateStaged(DeepOrganizeJob job) => CreateOrCheck(job, commit: true, allowStagedDirectory: true);
+    public DeepOrganizeCreateStatus TryCreateStaged(DeepOrganizeJob job)
+    {
+        var status = CreateOrCheck(job, commit: true, allowStagedDirectory: true);
+        if (status == DeepOrganizeCreateStatus.Created && job.Manifest.ReviewMode == "content")
+        {
+            // The optional index is outside the ledger lease. Never replace a pre-existing file.
+            try { DeepOrganizeReading.WriteGuide(job, JobDirectory(job.Manifest.TaskId)); }
+            catch (Exception ex) when (IsLedgerError(ex)) { /* Prompt covers missing guides. */ }
+        }
+        return status;
+    }
 
     public bool TryCreate(DeepOrganizeJob job) => TryCreateWithStatus(job) == DeepOrganizeCreateStatus.Created;
 

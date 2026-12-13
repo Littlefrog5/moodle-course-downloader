@@ -58,6 +58,42 @@ internal static partial class Program
         Equal(null, (await DeepOrganizeSources.CopyVerifiedAsync(file, library, current, course, jobDir, "item-b", 100)).RelativePath);
     }
 
+    private static Task DeepReadingGuide()
+    {
+        using var temp = new DeepTestDirectory();
+        var registry = new DeepOrganizeRegistry(temp.Path);
+        var seed = DeepTestManifest();
+        var manifest = seed with { ReviewMode = "content", Items = [seed.Items[0] with
+            { FileName = "sample.docx", Attachment = "attachments/item-a.docx" }] };
+        var job = DeepTestJob(new(Guid.NewGuid(), Guid.NewGuid(), false), manifest);
+        var dir = registry.JobDirectory(manifest.TaskId);
+        Directory.CreateDirectory(Path.Combine(dir, "attachments"));
+        string file = Path.Combine(dir, manifest.Items[0].Attachment!);
+        using (var zip = System.IO.Compression.ZipFile.Open(file, System.IO.Compression.ZipArchiveMode.Create))
+        using (var doc = new StreamWriter(zip.CreateEntry("word/document.xml").Open()))
+            doc.Write("""<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p/><w:p><w:r><w:t>Read </w:t></w:r><w:r><w:t>this</w:t></w:r></w:p><w:p><w:r><w:t>Second paragraph</w:t></w:r></w:p></w:body></w:document>""");
+        byte[] bytes = File.ReadAllBytes(file);
+        job.Sources["item-a"] = job.Sources["item-a"] with { Attachment = new(null,
+            Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(bytes)), bytes.Length) };
+        Equal(DeepOrganizeCreateStatus.Created, registry.TryCreateStaged(job));
+        string guide = Path.Combine(dir, "reading-guide.json");
+        Equal(true, File.ReadAllText(guide).Contains("Read this", StringComparison.Ordinal));
+        File.WriteAllText(guide, "{}");
+        string Audit(string text) => DeepOrganizeReading.Audit(job with { Result = new(1, manifest.TaskId, 1,
+            [new("item-a", "recommend", "lesson", text, "Lecture")]) }, dir).EvidenceChecks!["item-a"];
+        Equal("matched", Audit("Paragraph 1: 'Read this'. Paragraph 2: “Second paragraph”"));
+        Equal("mismatch", Audit("Paragraph 1: 'Read this'. 'Missing'"));
+        Equal("mismatch", Audit("Paragraph 2: 'Read this'"));
+        Equal("unverified", Audit("Paragraph 1: 'Read this'. More unparsed words"));
+        Equal("unverified", Audit("Unknown citation"));
+        File.WriteAllText(file, "changed");
+        Equal("unverified", Audit("Paragraph 1: 'Read this'"));
+        var en = DeepOrganizePrompt.Render(manifest, dir, UiStrings.English);
+        Equal(true, en.Contains("reading-guide.json") && en.Contains("Never backfill") && !en.Contains("Optionally report"));
+        Equal(false, DeepOrganizePrompt.Render(seed, dir, UiStrings.English).Contains("reading-guide.json"));
+        return Task.CompletedTask;
+    }
+
     private static Task DeepPromptLanguage()
     {
         var manifest = DeepTestManifest();

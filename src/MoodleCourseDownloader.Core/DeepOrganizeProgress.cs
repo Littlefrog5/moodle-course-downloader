@@ -57,7 +57,10 @@ public static class DeepOrganizeProgress
             if (complete.Seq != status.Seq) return new(job, "deep.protocol.pair");
             result = complete;
         }
-        return new(Advance(job, status, result, now));
+        var next = Advance(job, status, result, now);
+        if (ReferenceEquals(next, job)) return new(job);
+        if (next.Phase == DeepOrganizeTaskPhase.Review) next = DeepOrganizeReading.Audit(next, directory);
+        return new(next);
     }
 
     public static string ReadIssue<T>(DeepOrganizeRead<T> read) where T : class => read.Issue ?? read.State switch
