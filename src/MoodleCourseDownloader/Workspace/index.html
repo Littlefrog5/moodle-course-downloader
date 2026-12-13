@@ -1,0 +1,413 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-src 'none'">
+    <title data-i18n="app.title">Moodly</title>
+    <link rel="stylesheet" href="workspace.css">
+    <script defer src="first-run.js"></script>
+    <script defer src="ui.js"></script>
+    <script defer src="state.js"></script>
+    <script defer src="bridge.js"></script>
+    <script defer src="navigation.js"></script>
+    <script defer src="courses.js"></script>
+    <script defer src="categories.js"></script>
+    <script defer src="activities.js"></script>
+    <script defer src="library.js"></script>
+    <script defer src="organizer.js"></script>
+    <script defer src="review-menu.js"></script>
+    <script defer src="drag-drop.js"></script>
+    <script defer src="downloads.js"></script>
+    <script defer src="settings.js"></script>
+    <script defer src="deep-organize.js"></script>
+    <script defer src="messages.js"></script>
+    <script defer src="workspace.js"></script>
+</head>
+<body>
+<div class="shell">
+    <aside class="sidebar" aria-label="工作台导航" data-i18n-aria-label="nav.label">
+        <div class="brand"><img class="brand-icon" src="Moodly.svg" alt=""><div><strong data-i18n="app.brand">Moodly</strong><small data-i18n="app.subtitle">课件下载与整理</small></div></div>
+        <nav class="navigation">
+            <button type="button" class="nav-button" id="navCourses" aria-current="page"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14"/></svg><span data-i18n="nav.courses">我的课程</span></button>
+            <button type="button" class="nav-button" id="navReview"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h5l2 2h9a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2ZM2 10h20"/></svg><span data-i18n="nav.review">整理清单</span></button>
+            <button type="button" class="nav-button" id="navDeepOrganize"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 10 5-10 5L2 8zM2 12l10 5 10-5M2 16l10 5 10-5"/></svg><span data-i18n="nav.deep">深度整理</span><i class="activity-dot" id="deepDot" role="img" aria-label="有未结束的整理任务" data-i18n-aria-label="deep.active" hidden></i></button>
+            <button type="button" class="nav-button" id="navDownloads"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M3 15v3a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-3"/></svg><span data-i18n="download.center">下载中心</span><i class="activity-dot" id="downloadDot" hidden></i></button>
+            <button type="button" class="nav-button" id="navSettings"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h3m6 0h9M3 17h9m6 0h3"/><circle cx="9" cy="7" r="3"/><circle cx="15" cy="17" r="3"/></svg><span data-i18n="nav.settings">设置</span></button>
+        </nav>
+        <div class="connection-footer">
+            <div class="connection"><span id="sessionDot" class="session-dot" aria-hidden="true"></span><div><strong id="accountName">Moodle</strong><small id="connectionStatus" data-i18n="session.connecting">正在连接</small></div></div>
+            <small id="agentConnectionStatus" class="agent-connection-status" role="status"><bdi id="agentConnectionNames" class="agent-connection-names" hidden></bdi><span id="agentConnectionLabel" class="agent-connection-label" data-i18n="agent.statusDisconnected">Agent未连接</span></small>
+        </div>
+    </aside>
+    <main class="main" id="mainContent">
+        <section class="view workspace-view" id="coursesView" aria-labelledby="coursesHeading">
+            <header class="page-heading">
+                <h1 id="coursesHeading" tabindex="-1" data-i18n="nav.courses">我的课程</h1>
+                <div class="actions"><button type="button" id="refresh" data-i18n="course.refresh">刷新课程</button><button type="button" id="login" data-i18n="session.signIn">登录 Moodle</button></div>
+            </header>
+            <section class="surface first-run" id="firstRun" aria-labelledby="firstRunHeading" hidden>
+                <header class="first-run-header">
+                    <span class="first-run-mark" aria-hidden="true"><i class="nav-icon icon-books"></i></span>
+                    <h2 id="firstRunHeading" data-i18n="firstRun.heading">首次使用</h2>
+                    <button type="button" class="first-run-close" id="firstRunCollapse" aria-label="收起引导" data-i18n-aria-label="firstRun.collapse" data-i18n-title="firstRun.collapse">×</button>
+                </header>
+                <ol class="first-run-steps" data-i18n-aria-label="firstRun.steps" aria-label="设置步骤">
+                    <li data-step="account"><i aria-hidden="true">1</i><span data-i18n="firstRun.accountStep">Moodle 账户</span></li>
+                    <li data-step="agent"><i aria-hidden="true">2</i><span data-i18n="agent.heading">Agent 接入</span></li>
+                    <li data-step="location"><i aria-hidden="true">3</i><span data-i18n="firstRun.locationStep">下载位置</span></li>
+                </ol>
+                <section class="first-run-step" id="firstRunAccount" aria-labelledby="firstRunAccountHeading" hidden>
+                    <h3 id="firstRunAccountHeading" tabindex="-1" data-i18n="firstRun.accountHeading">登录 Moodle</h3>
+                    <p class="first-run-status" id="firstRunAccountStatus" role="status" hidden></p>
+                    <form class="first-run-form" id="firstRunAccountForm" autocomplete="off" hidden>
+                        <label class="field"><span data-i18n="account.username">Moodle 用户名</span><input id="firstRunUsername" type="text" autocomplete="off" required></label>
+                        <label class="field"><span id="firstRunPasswordLabel" data-i18n="account.password">密码</span><input id="firstRunPassword" type="password" autocomplete="new-password" required></label>
+                        <button type="submit" id="firstRunSaveAccount" class="primary" data-i18n="firstRun.saveAccount">保存并登录</button>
+                        <button type="button" id="firstRunCancelPassword" class="link-button" data-i18n="common.cancel" hidden>取消</button>
+                    </form>
+                    <div class="actions first-run-secondary" id="firstRunAccountActions">
+                        <button type="button" id="firstRunRetryLogin" data-i18n="firstRun.retryLogin" hidden>重试登录</button>
+                        <button type="button" id="firstRunChangePassword" data-i18n="firstRun.changePassword" hidden>修改密码</button>
+                        <button type="button" id="firstRunManageAccounts" data-i18n="firstRun.manageAccounts" hidden>管理账户</button>
+                        <button type="button" id="firstRunManualLogin" class="link-button" data-i18n="firstRun.manualLogin">在校方页面登录</button>
+                    </div>
+                </section>
+                <section class="first-run-step" id="firstRunAgent" aria-labelledby="firstRunAgentHeading" hidden>
+                    <h3 id="firstRunAgentHeading" tabindex="-1" data-i18n="firstRun.agentHeading">连接 AI 客户端</h3>
+                    <div class="first-run-form">
+                        <div class="field"><select id="firstRunAgentHarness" aria-labelledby="firstRunAgentHeading"></select></div>
+                        <button type="button" id="firstRunCopyConfig" data-i18n="agent.copyConfig">复制配置</button>
+                        <button type="button" id="firstRunCopyForAi" data-i18n="agent.copyForAi">复制给 AI</button>
+                    </div>
+                    <p class="first-run-status" id="firstRunAgentUnavailable" role="status" hidden></p>
+                </section>
+                <section class="first-run-step" id="firstRunLocation" aria-labelledby="firstRunLocationHeading" hidden>
+                    <h3 id="firstRunLocationHeading" tabindex="-1" data-i18n="firstRun.locationHeading">为课程设置下载位置</h3>
+                    <div class="first-run-form" id="firstRunLocationFields" hidden>
+                        <label class="field"><span data-i18n="firstRun.course">课程</span><select id="firstRunCourse" required></select></label>
+                        <button type="button" class="primary" id="firstRunOpenLocations" data-i18n="firstRun.openLocations">打开位置设置</button>
+                    </div>
+                    <p class="first-run-status" id="firstRunLocationStatus" role="status" hidden></p>
+                </section>
+                <footer class="first-run-footer">
+                    <button type="button" id="firstRunSkip" class="link-button" data-i18n="firstRun.skip">跳过引导</button>
+                    <div class="actions">
+                        <button type="button" id="firstRunBack" data-i18n="firstRun.back" hidden>上一步</button>
+                        <button type="button" id="firstRunNext" data-i18n="firstRun.next">继续</button>
+                        <button type="button" id="firstRunFinish" data-i18n="firstRun.finish" hidden>完成引导</button>
+                    </div>
+                </footer>
+            </section>
+            <p class="notice" role="status" id="sessionNotice" hidden></p>
+            <div class="semester-strip" id="semesterStrip" hidden>
+                <i class="semester-icon icon-folder" aria-hidden="true"></i>
+                <div class="semester-label"><strong data-i18n="course.thisTerm">本学期</strong><p id="semesterDetails"></p></div>
+                <div class="actions"><button type="button" id="organizeSemester" data-i18n="review.organizeTerm">整理本学期</button><button type="button" class="primary" id="archiveSemester" data-i18n="review.archiveTerm">归档本学期</button></div>
+            </div>
+            <div class="empty-state surface" id="courseEmpty"><h2 id="courseEmptyTitle" aria-live="polite" data-i18n="course.loading">正在读取课程</h2></div>
+            <div class="course-grid" id="courseGrid" hidden>
+                <section class="surface course-list" aria-label="课程列表" data-i18n-aria-label="course.list">
+                    <div class="course-filters">
+                        <div class="small-heading"><h2 data-i18n="course.list">课程列表</h2><span id="filterCount" class="muted" aria-live="polite"></span></div>
+                        <label class="search-box"><input id="courseSearch" type="search" autocomplete="off" maxlength="160" aria-controls="courseList" data-i18n-aria-label="search.courses" data-i18n-placeholder="search.courses"></label>
+                        <div class="filter-pair">
+                            <label class="field"><span data-i18n="course.year">学年</span><select id="yearFilter"></select></label>
+                            <label class="field"><span data-i18n="course.term">学期</span><select id="termFilter"></select></label>
+                        </div>
+                    </div>
+                    <div class="scroll-list" id="courseList"></div>
+                </section>
+                <section class="surface course-detail" id="courseDetail" aria-label="课件目录" data-i18n-aria-label="course.directory"></section>
+                <p id="courseSearchHint" class="plain-empty" data-i18n="search.chooseCourse">从搜索结果中选择课程，或清空搜索返回当前课程。</p>
+            </div>
+        </section>
+
+        <section class="view workspace-view review-view" id="reviewView" aria-labelledby="reviewHeading" hidden>
+            <div class="review-scroll" id="reviewScroll" role="region" aria-label="整理清单与下载位置" data-i18n-aria-label="review.region" tabindex="0">
+            <header class="page-heading review-heading">
+                <div><button type="button" id="backToCourses" class="back-button" data-i18n="review.backToCourses">‹ 返回课程</button><h1 id="reviewHeading" tabindex="-1" data-i18n="review.organize">整理课件</h1><p id="reviewSubtitle" hidden></p></div>
+                <div class="review-course-switch">
+                    <label class="field"><span data-i18n="review.switchCourse">切换课程</span><select id="reviewCourseSwitch" aria-describedby="reviewCourseSwitchStatus" disabled><option value="" data-i18n="course.choose">选择课程</option></select></label>
+                    <p id="reviewCourseSwitchStatus" role="status" hidden></p>
+                </div>
+            </header>
+            <div class="surface empty-state" id="reviewEmpty">
+                <h2 id="reviewEmptyTitle" aria-live="polite" data-i18n="course.choose">选择课程</h2>
+                <div class="actions empty-actions"><button type="button" id="reviewSelectCourse" data-i18n="review.goToCourses">去选课</button><button type="button" id="reviewRefreshCourses" data-i18n="course.refresh">刷新课程</button></div>
+            </div>
+            <div class="review-workspace" id="reviewWorkspace" hidden>
+            <div class="organizer" aria-label="分类文件夹" data-i18n-aria-label="drawer.folders">
+                <div class="organizer-actions">
+                    <span id="zipNotice" class="zip-notice" role="status" hidden></span>
+                    <button type="button" id="expandAllZips" class="link-button" hidden data-i18n="zip.expandAll">展开全部 ZIP</button>
+                    <button type="button" id="cancelZipExpansion" class="link-button" hidden data-i18n="zip.cancel">取消 ZIP 展开</button>
+                </div>
+                <div id="activityNotices" class="activity-notices" aria-live="polite" hidden></div>
+                <div class="undo-strip" id="undoStrip" role="status" hidden><span id="undoMessage"></span><button type="button" class="link-button" id="undoMove" data-i18n="review.undo">撤销归类</button></div>
+            </div>
+            <div id="scanNotice" class="notice" hidden><span id="scanMessage" role="status"></span><button type="button" id="scanAction" class="link-button" hidden></button></div>
+            <details id="scanFailures" class="notice detail-note" hidden><summary id="scanFailuresTitle"></summary><ul id="scanFailureList"></ul></details>
+            <details id="libraryPanel" class="surface library-panel" hidden>
+                <summary><span data-i18n="library.locations">下载位置与分类</span><small id="libraryPanelSummary" hidden></small></summary>
+                <div class="library-body">
+                    <label id="libraryCourseField" class="field library-course-field" hidden><span data-i18n="library.selectCourse">设置课程位置</span><select id="libraryCourseSelect"></select></label>
+                    <div class="library-location-heading"><small id="librarySessionScope" class="pill" data-i18n="library.sessionOnly" hidden>仅本次会话</small><div class="actions"><button type="button" id="libraryRefresh" data-i18n="library.refresh">刷新状态</button><button type="button" id="libraryAddCategory" class="primary" data-i18n="library.addCategory">新增分类</button></div></div>
+                    <div id="libraryLocations" class="library-locations"></div>
+                </div>
+            </details>
+            <div id="libraryUpdateNotice" class="notice library-update-notice" hidden><span id="libraryUpdateMessage" role="status"></span><button type="button" id="libraryShowUpdates" class="link-button" data-i18n="library.viewUpdates">查看待更新课件</button></div>
+            <section class="surface review-surface" aria-label="课件清单" data-i18n-aria-label="review.list">
+                <div class="review-toolbar">
+                    <div class="review-filter-region">
+                        <label class="search-box"><input id="reviewSearch" type="search" autocomplete="off" maxlength="160" aria-controls="reviewList" data-i18n-aria-label="search.files" data-i18n-placeholder="search.files"></label>
+                        <label class="field inline-field"><span data-i18n="common.filter">筛选</span><select id="reviewFilter"></select></label>
+                        <span id="reviewViewCount" class="muted review-view-count" aria-live="polite"></span>
+                    </div>
+                    <div class="actions move-actions"><span id="moveCount" aria-live="polite"></span><button type="button" id="selectMoveRows" class="link-button" data-i18n="review.pickRows">点选列表</button><button type="button" id="clearMoveRows" class="link-button" hidden data-i18n="review.clearRows">取消点选</button></div>
+                    <div id="reviewFilterChips" class="review-filter-chips" role="group" aria-label="按分类筛选" data-i18n-aria-label="review.filterByCategory"></div>
+                </div>
+                <div id="reviewPreviewProgress" class="review-preview-progress" hidden><span id="reviewPreviewMessage" role="status"></span><button type="button" id="cancelReviewPreview" class="link-button" data-i18n="preview.cancel">取消预览</button></div>
+                <div id="reviewTableHeading" class="review-table-heading review-columns" aria-hidden="true"><span data-i18n="common.download">下载</span><span class="review-material-heading"><span data-i18n="review.material">课件</span><span class="selection-key" data-i18n="review.selectHelp">点击文件名选中归类，勾选复选框加入下载。</span></span><span data-i18n="review.category">分类</span><span class="library-status-heading" data-i18n="review.localStatus">本地状态</span></div>
+                <div id="reviewList" class="scroll-list review-list" role="region" aria-label="课件列表" data-i18n-aria-label="review.fileList" tabindex="0"></div>
+            </section>
+            </div>
+            </div>
+            <footer class="review-footer" id="reviewFooter" aria-label="下载选项" data-i18n-aria-label="review.downloadOptions" hidden>
+                <div id="outsideSelection" role="status" hidden><span id="outsideCount"></span><button type="button" id="showAllFiles" class="link-button" data-i18n="search.reset">查看全部</button></div>
+                <div class="review-week" id="weekOptions" hidden>
+                    <label class="field week-course" id="weekCourseField" hidden><span data-i18n="course.generic">课程</span><select id="weekCourseSelect"></select></label>
+                    <label class="week-checkbox"><input type="checkbox" id="downloadWeekPrefix"><span data-i18n="review.weekPrefix">文件名加周次（如 Week3-）</span></label>
+                    <small id="weekSessionOnly" hidden data-i18n="library.sessionOnly">仅本次会话</small>
+                </div>
+                <div class="actions review-download-actions"><button type="button" id="toggleDownloadChecks" data-i18n="review.checkList">勾选列表</button><button type="button" id="chooseLocation" class="primary" aria-live="polite" disabled data-i18n="common.download">下载</button></div>
+            </footer>
+        </section>
+
+        <section class="view" id="deepOrganizeView" aria-labelledby="deepOrganizeHeading" hidden>
+            <header class="page-heading">
+                <h1 id="deepOrganizeHeading" tabindex="-1" data-i18n="nav.deep">深度整理</h1>
+                <button type="button" id="deepBackToReview" data-i18n="deep.back">返回整理清单</button>
+            </header>
+            <div class="deep-guide">
+                <ol id="deepSteps">
+                    <li data-i18n="deep.step.choose">选课件</li><li data-i18n="deep.step.send">交给 Agent</li><li data-i18n="deep.step.review">审核结果</li><li data-i18n="deep.step.finish">结束</li>
+                </ol>
+                <p id="deepNext" role="status"></p>
+            </div>
+            <p class="notice" id="deepNotice" role="status" hidden></p>
+            <p class="notice" id="deepRegistryNotice" role="status" data-i18n="deep.notice.registry" hidden>暂时无法读取或保存任务，请稍后重试。</p>
+            <p class="notice" id="deepTemporaryNotice" data-i18n="deep.temporary" hidden>临时登录任务仅本次会话有效。退出或换账号后停止接收，任务文件保留。</p>
+            <section class="surface deep-card" id="deepTaskPanel" aria-labelledby="deepTasksHeading" hidden>
+                <div class="deep-toolbar">
+                    <h2 id="deepTasksHeading" data-i18n="deep.tasks">任务与审核</h2>
+                    <label class="field deep-select"><span data-i18n="deep.task">任务</span><select id="deepTaskSelect"></select></label>
+                </div>
+                <div id="deepTaskDetail" class="deep-detail" hidden>
+                    <div class="deep-toolbar deep-progress-bar">
+                        <div><strong class="deep-phase" id="deepPhase" role="status"></strong><span id="deepProgressText"></span></div>
+                        <progress id="deepProgress" max="1" value="0" aria-labelledby="deepProgressText"></progress>
+                    </div>
+                    <p class="notice" id="deepStale" role="status" data-i18n="deep.stale" hidden>进度超过 5 分钟未更新，仍会接收有效回传。</p>
+                    <p class="notice" id="deepIssue" role="status" hidden></p>
+                    <p class="muted deep-agent-text" id="deepAgentMessage" hidden></p>
+                    <p class="muted" id="deepCoverage"></p>
+                    <div class="actions">
+                        <button type="button" class="primary" id="deepRetry" hidden data-i18n="deep.retry">沿用选择重新复核</button>
+                        <button type="button" class="primary" id="deepCopyPrompt" data-i18n="deep.copy">复制提示词</button>
+                        <button type="button" id="deepOpenDirectory" data-i18n="deep.folder">打开任务目录</button>
+                        <button type="button" id="deepImport" data-i18n="deep.import">导入结果 JSON</button>
+                        <button type="button" id="deepCancel" aria-describedby="deepCancelCaution" data-i18n="deep.cancel">取消接收</button>
+                        <small id="deepCancelCaution" data-i18n="deep.cancelCaution" hidden>不会停止 Agent</small>
+                    </div>
+                    <details id="deepPromptPanel">
+                        <summary id="deepPromptLabel" data-i18n="deep.previewPrompt">查看提示词</summary>
+                        <textarea id="deepPrompt" rows="8" readonly spellcheck="false" aria-labelledby="deepPromptLabel"></textarea>
+                    </details>
+                    <p class="notice" id="deepUncertain" role="status" data-i18n="deep.notice.uncertain" hidden>回执未确认。请在该课清单核对分类，不会自动重放。</p>
+                    <p class="muted" id="deepReviewCounts" role="status" hidden></p>
+                    <ul class="deep-rows" id="deepReviewRows" aria-label="任务条目" data-i18n-aria-label="deep.rows"></ul>
+                    <p class="muted" id="deepApplyHelp" hidden></p>
+                    <div class="actions">
+                        <button type="button" class="primary" id="deepApply" disabled hidden data-i18n="deep.apply">应用所选分类</button>
+                        <button type="button" id="deepClose" hidden data-i18n="deep.close">结束审核</button>
+                        <button type="button" id="deepArchive" hidden data-i18n="deep.archive" aria-describedby="deepArchiveHelp">归档任务</button>
+                        <button type="button" id="deepOpenCourse" data-i18n="deep.openCourse">打开该课清单</button>
+                    </div>
+                </div>
+            </section>
+            <section class="surface deep-card" aria-labelledby="deepCandidatesHeading">
+                <div class="deep-toolbar">
+                    <h2 id="deepCandidatesHeading" data-i18n="deep.candidates">待整理课件</h2>
+                    <label class="field deep-select"><span data-i18n="review.switchCourse">切换课程</span><select id="deepCourseSelect" aria-describedby="deepCandidateHelp" disabled><option value="" data-i18n="course.choose">选择课程</option></select></label>
+                </div>
+                <p id="deepCandidateHelp" class="muted" role="status" hidden></p>
+                <button type="button" id="deepOpenCandidateCourse" data-i18n="deep.loadCourse" hidden>载入清单</button>
+                <p id="deepMissing" class="muted" hidden></p>
+                <div id="deepCreateActions" hidden>
+                    <div class="deep-mode">
+                        <label class="field"><span data-i18n="deep.mode">复核方式</span>
+                            <select id="deepMode" aria-describedby="deepModeHelp">
+                                <option value="content" data-i18n="deep.content">正文深度复核</option>
+                                <option value="metadata" data-i18n="deep.metadata">仅线索整理</option>
+                            </select>
+                        </label>
+                        <div>
+                            <p class="muted" id="deepModeHelp"></p>
+                            <label class="deep-row-title" id="deepConsent"><input type="checkbox" id="deepAttachAll"><span id="deepConsentLabel"></span></label>
+                        </div>
+                    </div>
+                    <p class="notice deep-agent-text" id="deepPreparation" role="status" hidden></p>
+                    <div class="actions">
+                        <button type="button" id="deepSelectAll" disabled data-i18n="deep.selectAll">全选</button>
+                        <button type="button" id="deepClearSelection" disabled data-i18n="deep.clearSelection">清空选择</button>
+                        <small id="deepSelectionCount" aria-live="polite"></small>
+                        <button type="button" id="deepCreate" class="primary" disabled data-i18n="deep.create">创建归类任务</button>
+                    </div>
+                </div>
+                <ul class="deep-rows" id="deepCandidateRows" aria-labelledby="deepCandidatesHeading" hidden></ul>
+            </section>
+            <details class="surface deep-card" id="deepHistory" hidden>
+                <summary data-i18n="deep.history">已归档的任务</summary>
+                <div class="deep-detail">
+                    <p id="deepArchiveHelp" class="muted" data-i18n="deep.archiveHelp">归档保留任务目录和附件。恢复只把任务放回列表，不会再次应用分类。</p>
+                    <select id="deepHistorySelect" aria-label="已归档的任务" data-i18n-aria-label="deep.history" hidden></select>
+                    <div class="actions">
+                        <button type="button" id="deepRestore" hidden data-i18n="deep.restore">恢复到任务列表</button>
+                        <button type="button" id="deepHistoryPrev" hidden data-i18n="deep.previousPage">上一页</button>
+                        <span class="muted" role="status" id="deepHistoryStatus"></span>
+                        <button type="button" id="deepHistoryNext" hidden data-i18n="deep.nextPage">下一页</button>
+                        <button type="button" id="deepHistoryRefresh" data-i18n="deep.refreshHistory">刷新归档</button>
+                    </div>
+                </div>
+            </details>
+        </section>
+
+        <section class="view" id="downloadsView" aria-labelledby="downloadHeading" hidden>
+            <header class="page-heading"><div><h1 id="downloadHeading" tabindex="-1" data-i18n="download.center">下载中心</h1></div></header>
+            <div class="surface" id="downloadCard"></div>
+            <button type="button" id="downloadBrowse" class="primary" data-i18n="download.showCourses" hidden>前往课程</button>
+        </section>
+
+        <section class="view" id="settingsView" aria-labelledby="settingsHeading" hidden>
+            <header class="page-heading"><h1 id="settingsHeading" tabindex="-1" data-i18n="nav.settings">设置</h1><button type="button" id="openFirstRun" data-i18n="firstRun.open">打开首次使用引导</button></header>
+            <div class="surface settings-panel">
+                <section class="settings-section settings-control-row" aria-labelledby="languageHeading">
+                    <h2 id="languageHeading" data-i18n="settings.language">界面语言</h2>
+                    <select id="interfaceLanguage" aria-labelledby="languageHeading">
+                        <option value="zh-Hans" lang="zh-Hans">简体中文</option>
+                        <option value="en" lang="en">English</option>
+                    </select>
+                    <p id="languageNotice" class="notice" role="status" hidden></p>
+                </section>
+                <section class="settings-section" aria-labelledby="accountHeading">
+                    <div class="small-heading"><h2 id="accountHeading" data-i18n="account.heading">Moodle 账户</h2><button type="button" id="accountAdd" data-i18n="account.add">添加账户</button></div>
+                    <p id="accountNotice" class="notice" role="status" hidden></p>
+                    <div id="accountsList"></div>
+                </section>
+                <details class="settings-section settings-disclosure" id="preferencesDisclosure">
+                    <summary id="preferencesSummary"><h2 id="preferencesHeading" data-i18n="settings.startupFilter">默认学期</h2></summary>
+                    <form id="preferencesForm" class="settings-option-group">
+                        <div class="field"><select id="preferenceMode" aria-labelledby="preferencesHeading"><option value="Automatic" data-i18n="course.thisTerm">本学期</option><option value="All" data-i18n="settings.allCourses">全部课程</option><option value="FixedSemester" data-i18n="settings.fixedTerm">指定学期</option></select></div>
+                        <div class="settings-option-group">
+                            <label class="field" id="preferenceTermField" hidden><span data-i18n="settings.fixedTerm">指定学期</span><select id="preferenceTerm"></select></label>
+                            <button type="submit" id="savePreferences" data-i18n="common.save">保存</button>
+                        </div>
+                    </form>
+                </details>
+                <section class="settings-section settings-control-row" aria-labelledby="libraryCheckHeading">
+                    <h2 id="libraryCheckHeading" data-i18n="settings.materialVerification">课件核对</h2>
+                    <label class="check-setting"><input type="checkbox" id="libraryContentPreference"><span data-i18n="settings.checkIdle">空闲时核对疑似已有课件</span></label>
+                </section>
+                <details class="settings-section settings-disclosure" id="previewSettingsDisclosure">
+                    <summary id="previewSettingsSummary"><h2 id="previewSettingsHeading" data-i18n="settings.preview">默认打开方式</h2></summary>
+                    <p id="previewSettingsNotice" class="notice" role="status" hidden></p>
+                    <div class="preview-application-list" id="previewApplications"></div>
+                </details>
+                <section class="settings-section settings-control-row" aria-labelledby="agentSetupHeading">
+                    <h2 id="agentSetupHeading" data-i18n="agent.heading">Agent 接入</h2>
+                    <div class="settings-option-group agent-setup-actions">
+                        <select id="agentHarness" aria-labelledby="agentSetupHeading" disabled>
+                            <option value="claude-code">Claude Code</option>
+                            <option value="codex">Codex</option>
+                            <option value="deepseek-harness">DeepSeek Harness</option>
+                            <option value="opencode-v1">OpenCode v1</option>
+                            <option value="opencode-v2">OpenCode v2</option>
+                        </select>
+                        <button type="button" id="agentCopyConfig" data-i18n="agent.copyConfig" disabled>复制配置</button>
+                        <button type="button" id="agentCopyForAi" data-i18n="agent.copyForAi" disabled>复制给 AI</button>
+                    </div>
+                    <p class="notice" data-i18n="agent.policy">AI 不覆盖原文件；查到新版不会自动下载，明确要求且有证据时才另存。</p>
+                    <p id="agentUnavailable" class="notice" data-i18n="agent.unavailable" hidden>未找到 Agent 或接入说明。请检查安装目录。</p>
+                </section>
+                <section class="settings-section" aria-labelledby="logsHeading">
+                    <div class="small-heading"><h2 id="logsHeading" data-i18n="logs.heading">日志</h2><button type="button" id="packLogs" data-i18n="logs.pack">打包日志</button></div>
+                </section>
+            </div>
+        </section>
+    </main>
+    <div id="dragPreview" class="drag-preview" aria-hidden="true" inert hidden><strong id="dragPreviewCount"></strong></div>
+    <div id="catalogNotice" class="catalog-notice" hidden>
+        <span id="catalogNoticeText" role="status"></span><button type="button" id="catalogNoticeOpen" hidden data-i18n="catalog.viewUpdates">查看更新</button>
+        <button type="button" id="catalogNoticeClose" aria-label="关闭课件更新提示" data-i18n-aria-label="catalog.dismiss">×</button>
+    </div>
+    <div id="toast" class="toast" role="status" hidden></div>
+    <aside id="categoryDrawer" class="category-drawer" data-open="false" aria-label="课件分类目标" data-i18n-aria-label="drawer.targets" hidden>
+        <button type="button" id="categoryDrawerToggle" class="category-drawer-toggle" aria-expanded="false" aria-controls="categoryDrawerPanel" aria-label="展开分类抽屉" data-i18n-aria-label="drawer.expand" title="展开或收起分类" data-i18n-title="drawer.toggle">
+            <span aria-hidden="true">‹</span>
+        </button>
+        <div class="category-drawer-content">
+            <div class="category-drawer-backing" aria-hidden="true"></div>
+            <div id="categoryDrawerPanel" class="category-drawer-panel" aria-label="拖放到目标分类" data-i18n-aria-label="drawer.dropLabel" inert>
+                <div class="category-drawer-heading"><strong data-i18n="drawer.moveTo">移入分类</strong><span id="categoryDragStatus" role="status"></span></div>
+                <div id="categoryFolders" class="category-folders"></div>
+            </div>
+        </div>
+        <span id="categoryDropFeedback" class="category-drop-feedback" aria-hidden="true" hidden></span>
+    </aside>
+</div>
+<div id="reviewContextMenu" class="review-context-menu" role="menu" aria-label="课件操作" data-i18n-aria-label="review.actions" hidden>
+    <button type="button" id="reviewChangeCategoryAction" class="disclosure-button" role="menuitem" aria-controls="reviewCategorySubmenu" aria-expanded="false" data-i18n="review.changeCategory">修改分类</button>
+    <div id="reviewCategorySubmenu" class="review-category-submenu" role="group" aria-label="选择分类" data-i18n-aria-label="review.chooseCategory" hidden></div>
+    <button type="button" id="reviewPreviewAction" role="menuitem" data-i18n="review.previewFile">预览课件</button>
+    <button type="button" id="reviewDeepMarkAction" role="menuitem" data-i18n="deep.mark">加入深度整理</button>
+</div>
+
+<dialog id="deepMarkDialog" aria-labelledby="deepMarkTitle">
+    <form id="deepMarkForm">
+        <h2 id="deepMarkTitle" data-i18n="deep.mark">加入深度整理</h2>
+        <p id="deepMarkFile" class="muted deep-agent-text"></p>
+        <label class="field"><span data-i18n="deep.note">给 Agent 的备注（可选）</span><input id="deepMarkNote" maxlength="512" autocomplete="off"></label>
+        <div class="actions dialog-actions"><button type="button" class="link-button" id="deepRemoveMark" data-i18n="deep.removeMark" hidden>移除标记</button><button type="button" id="deepMarkCancel" data-i18n="common.cancel">取消</button><button type="submit" class="primary" data-i18n="common.save">保存</button></div>
+    </form>
+</dialog>
+
+<dialog id="activityDialog" class="activity-dialog" aria-labelledby="activityDialogTitle">
+    <div class="activity-dialog-heading"><h2 id="activityDialogTitle" data-i18n="activity.moodleRequired">需要在 Moodle 查看</h2><button type="button" id="closeActivityDialog" aria-label="关闭活动列表" data-i18n-aria-label="activity.closeList">×</button></div>
+    <p id="activityDialogHelp" class="muted" hidden></p>
+    <div id="activityDialogList" class="activity-dialog-list"></div>
+</dialog>
+
+<dialog id="libraryCategoryDialog" aria-labelledby="libraryCategoryTitle">
+    <form id="libraryCategoryForm">
+        <h2 id="libraryCategoryTitle" data-i18n="library.newCustomCategory">新增自定义分类</h2>
+        <label id="libraryCategoryCourseField" class="field" hidden><span data-i18n="library.owningCourse">所属课程</span><select id="libraryCategoryCourse"></select></label>
+        <label class="field"><span data-i18n="library.categoryName">分类名称</span><input type="text" id="libraryCategoryName" maxlength="80" autocomplete="off" required></label>
+        <div class="actions dialog-actions"><button type="button" id="cancelLibraryCategory" data-i18n="common.cancel">取消</button><button type="submit" class="primary" data-i18n="library.addCategory">新增分类</button></div>
+    </form>
+</dialog>
+
+<dialog id="accountDialog" aria-labelledby="accountDialogTitle">
+    <form id="accountForm" autocomplete="off">
+        <h2 id="accountDialogTitle" data-i18n="account.add">添加账户</h2>
+        <label class="field"><span data-i18n="account.username">用户名</span><input type="text" id="username" maxlength="254" spellcheck="false" required></label>
+        <label class="field"><span data-i18n="account.password">密码</span><input type="password" id="password" maxlength="1024" autocomplete="new-password" aria-describedby="passwordHint"></label>
+        <p id="passwordHint" class="muted"></p>
+        <div class="actions dialog-actions"><button type="button" id="cancelAccount" data-i18n="common.cancel">取消</button><button type="submit" class="primary" data-i18n="account.save">保存</button></div>
+    </form>
+</dialog>
+<dialog id="deleteDialog" aria-labelledby="deleteDialogTitle">
+    <form method="dialog" id="deleteForm"><h2 id="deleteDialogTitle" data-i18n="account.deleteConfirm">删除账户？</h2><p id="deleteDescription"></p><div class="actions dialog-actions"><button value="cancel" autofocus data-i18n="common.cancel">取消</button><button value="delete" class="danger" data-i18n="account.delete">删除账户</button></div></form>
+</dialog>
+</body>
+</html>

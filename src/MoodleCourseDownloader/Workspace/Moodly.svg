@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 256 256" role="img" aria-labelledby="title desc">
+  <title id="title">Moodly</title>
+  <desc id="desc">An open book folded into a white M on forest green.</desc>
+  <defs>
+    <linearGradient id="forest" x1="0.15" y1="0" x2="0.85" y2="1">
+      <stop stop-color="#248261"/>
+      <stop offset="0.56" stop-color="#176148"/>
+      <stop offset="1" stop-color="#0c4937"/>
+    </linearGradient>
+    <linearGradient id="mint" x2="0" y2="1">
+      <stop stop-color="#b2f6d9"/>
+      <stop offset="1" stop-color="#65d6ab"/>
+    </linearGradient>
+    <linearGradient id="fold" x1="0" y1="0" x2="0.4" y2="1">
+      <stop stop-color="#5dbb97"/>
+      <stop offset="0.45" stop-color="#a8ebce"/>
+      <stop offset="1" stop-color="#e0fff0"/>
+    </linearGradient>
+    <linearGradient id="paper" x2="0" y2="1">
+      <stop stop-color="#fff"/>
+      <stop offset="1" stop-color="#f0fff8"/>
+    </linearGradient>
+    <path id="leaf" d="M64 70 V56 Q64 51 70 52 C94 56 114 68 123 85 Q126 91 126 100 C109 86 88 76 64 70Z"/>
+    <path id="cover" d="M44 88 H82 V193 Q82 200 75 197 Q63 192 49 190 Q44 189 44 184Z"/>
+  </defs>
+  <rect x="8" y="8" width="240" height="240" rx="56" fill="url(#forest)"/>
+  <g fill="url(#mint)">
+    <use href="#leaf"/>
+    <use href="#leaf" transform="translate(256 0) scale(-1 1)"/>
+  </g>
+  <g fill="url(#fold)">
+    <use href="#cover"/>
+    <use href="#cover" transform="translate(256 0) scale(-1 1)"/>
+  </g>
+  <path fill="url(#paper)" d="M44 88 Q44 79 53 80 C82 84 107 96 128 116 C149 96 174 84 203 80 Q212 79 212 88 V124 C182 127 156 144 134 167 Q128 174 122 167 C100 144 74 127 44 124Z"/>
+</svg>

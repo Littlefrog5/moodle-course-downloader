@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <ApplicationIcon>Assets/Moodly.ico</ApplicationIcon>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <Version>1.3.0</Version>
+    <Product>Moodly</Product>
+    <AssemblyTitle>Moodly</AssemblyTitle>
+    <Description>Course Downloads &amp; Organization</Description>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="$(ApplicationIcon)" LogicalName="MoodleCourseDownloader.Moodly.ico" />
+    <ProjectReference Include="../MoodleCourseDownloader.Core/MoodleCourseDownloader.Core.csproj" />
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4022.49" />
+    <Content Include="Workspace/**" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <InternalsVisibleTo Include="MoodleCourseDownloader.WorkspaceTests" />
+    <!-- Only the historical WinForms fixture scripts require MainForm. -->
+    <Compile Remove="Legacy/**/*.cs" Condition="'$(IncludeLegacyForms)' != 'true'" />
+  </ItemGroup>
+  <!-- The WebView2 package adds its WPF adapter even for WinForms projects. -->
+  <Target Name="RemoveUnusedWebView2WpfReference" BeforeTargets="ResolveAssemblyReferences">
+    <ItemGroup>
+      <Reference Remove="@(Reference->WithMetadataValue('Filename', 'Microsoft.Web.WebView2.Wpf'))" />
+    </ItemGroup>
+  </Target>
+</Project>
