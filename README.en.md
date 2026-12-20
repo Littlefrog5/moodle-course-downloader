@@ -14,8 +14,7 @@
 
 **[Download Moodly 1.3.0 for Windows](https://github.com/Littlefrog5/moodle-course-downloader/releases/download/v1.3.0-20261213/MoodleCourseDownloader-2026-12-13-moodly-win-x64-setup.exe)** · [SHA-256 checksums](https://github.com/Littlefrog5/moodle-course-downloader/releases/download/v1.3.0-20261213/SHA256SUMS.txt) · [Release page](https://github.com/Littlefrog5/moodle-course-downloader/releases/tag/v1.3.0-20261213)
 
-Moodly works with Moodle at Xiamen University Malaysia (XMUM) on Windows 11 x64 (Intel or AMD). This repository is private. Sign in to GitHub with an account that has access before downloading.
-
+Moodly works with Moodle at Xiamen University Malaysia (XMUM) on Windows 11 x64 (Intel or AMD). 
 The installer is unsigned. [Check its SHA-256 hash](docs/USER_GUIDE.md#install-or-upgrade) before you run it. After installation, open **Moodly** from the Start menu. Upgrading from XMUM Moodle Downloader? Close the app and disconnect any AI clients using its agent, then run the new installer. Leave the old version installed.
 
 ## Quick start
