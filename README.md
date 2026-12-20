@@ -14,7 +14,7 @@
 
 **[下载 Moodly 1.3.0 安装包](https://github.com/Littlefrog5/moodle-course-downloader/releases/download/v1.3.0-20261213/MoodleCourseDownloader-2026-12-13-moodly-win-x64-setup.exe)** · [SHA-256 校验文件](https://github.com/Littlefrog5/moodle-course-downloader/releases/download/v1.3.0-20261213/SHA256SUMS.txt) · [发布页](https://github.com/Littlefrog5/moodle-course-downloader/releases/tag/v1.3.0-20261213)
 
-适用于厦门大学马来西亚分校（XMUM）的 Moodle，支持 Windows 11 x64（Intel 或 AMD）。这是私有仓库，下载前请登录有访问权限的 GitHub 账号。
+适用于厦门大学马来西亚分校（XMUM）的 Moodle，支持 Windows 11 x64（Intel 或 AMD）。。
 
 安装包未签名，建议先[核对文件校验值](docs/USER_GUIDE.md#安装与升级)。安装完成后，从开始菜单打开 **Moodly**。如果你装过旧版「XMUM Moodle 下载器」，先退出程序并断开正在使用它的 AI 客户端，直接运行新安装包，不用卸载旧版。
 
